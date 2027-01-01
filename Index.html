@@ -21,22 +21,22 @@
   <script src="https://cdn.datatables.net/v/bs5/jszip-3.10.1/dt-2.3.4/b-3.2.5/b-html5-3.2.5/r-3.0.7/datatables.min.js"
     crossorigin="anonymous"></script>
 
-  <?!= include("Theme"); ?>
+  <?!= include("core/Theme"); ?>
 </head>
 
 <body>
 
   <div id="container"></div>
 
-  <?!= include("LoginPage"); ?>
+  <?!= include("core/LoginPage"); ?>
 
   <script>
     window.SSO_TOKEN = <?!= JSON.stringify(typeof ssoToken !== 'undefined' ? ssoToken : '') ?>;
   </script>
 
-  <?!= include("Index_Js"); ?>
-  <?!= include("LoginPage_Js"); ?>
-  <?!= include("Profil_Js"); ?>
+  <?!= include("core/Index_Js"); ?>
+  <?!= include("core/LoginPage_Js"); ?>
+  <?!= include("core/Profil_Js"); ?>
   <?!= include("Dashboard_Js"); ?>
   <?!= include("KebutuhanTenagaKerja_Js"); ?>
   <?!= include("CetakSpk_Js"); ?>

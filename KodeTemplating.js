@@ -22,8 +22,12 @@ function loadPage(page) {
   try {
     return HtmlService.createHtmlOutputFromFile(page).getContent();
   } catch (e) {
+    try {
+      return HtmlService.createHtmlOutputFromFile("core/" + page).getContent();
+    } catch (e2) {
     return `<div class="alert alert-danger">Halaman <strong>${page}</strong> tidak ditemukan.</div>`;
   }
+}
 }
 
 /**
@@ -44,7 +48,7 @@ function doGet(e) {
     Logger.log("Gagal memuat konfigurasi nama aplikasi: " + err.message);
   }
 
-  const template = HtmlService.createTemplateFromFile("Index");
+  const template = HtmlService.createTemplateFromFile("core/Index");
   template.ssoToken = (e && e.parameter && e.parameter.token) ? String(e.parameter.token).trim() : "";
 
   return template
