@@ -1,0 +1,188 @@
+<script>
+/**
+ * [Modul] : Auth
+ * Modul untuk menangani otentikasi pengguna, tampilan halaman masuk (login), dan keluar (logout).
+ * Terpisah dari index utama untuk keterbacaan kode yang lebih baik.
+ */
+const Auth = {
+  /**
+   * Menampilkan form login dengan mengkloning template HTML 'loginPageTemplate'.
+   * Mengatur antarmuka pengguna sesuai konfigurasi aplikasi (nama, deskripsi, versi, logo).
+   * 
+   * @param {Object} [config={}] - Objek konfigurasi aplikasi.
+   * @param {string} [config.namaAplikasi] - Nama aplikasi yang ditampilkan.
+   * @param {string} [config.deskripsi] - Deskripsi aplikasi.
+   * @param {string} [config.versi] - Versi aplikasi yang ditampilkan.
+   * @param {string} [config.logoId] - ID file logo dari Google Drive.
+   * @returns {void}
+   */
+  showLogin(config = {}) {
+    const container = document.getElementById('container');
+    container.className = 'login-container';
+
+    const appName    = config.namaAplikasi || "Sistem Informasi";
+    const appDesc    = config.deskripsi || "Pengelolaan Data dan Informasi";
+    const appVersion = config.versi || "1.0";
+    const logoId     = config.logoId || "1tFYTNP2rCT55fGqwpcWdr9tyitjJm7uc";
+
+    const template = document.getElementById('loginPageTemplate');
+    if (!template) {
+      console.error("Template 'loginPageTemplate' tidak ditemukan.");
+      container.innerHTML = `<div class="alert alert-danger m-3">Gagal memuat template halaman login.</div>`;
+      return;
+    }
+
+    const clone = template.content.cloneNode(true);
+
+    // Isi konten placeholder dinamis
+    clone.querySelectorAll('.app-title-placeholder').forEach(el => {
+      el.textContent = appName;
+    });
+
+    const descEl = clone.querySelector('.app-desc-placeholder');
+    if (descEl) descEl.textContent = appDesc;
+
+    const yearEl = clone.querySelector('.current-year-placeholder');
+    if (yearEl) yearEl.textContent = new Date().getFullYear();
+
+    const versionEl = clone.querySelector('.app-version-placeholder');
+    if (versionEl) versionEl.textContent = appVersion;
+
+    clone.querySelectorAll('.app-logo-placeholder').forEach(img => {
+      img.src = 'https://lh3.googleusercontent.com/d/' + logoId;
+    });
+
+    container.innerHTML = '';
+    container.appendChild(clone);
+
+    // Bind event toggle visibility password
+    const toggleBtn = document.getElementById('togglePassword');
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', () => {
+        const passwordInput = document.getElementById('password');
+        const toggleIcon = document.getElementById('toggleIcon');
+        if (passwordInput && toggleIcon) {
+          if (passwordInput.type === 'password') {
+            passwordInput.type = 'text';
+            toggleIcon.classList.replace('bi-eye-slash', 'bi-eye');
+          } else {
+            passwordInput.type = 'password';
+            toggleIcon.classList.replace('bi-eye', 'bi-eye-slash');
+          }
+        }
+      });
+    }
+
+    // Bind event submit form
+    const form = document.getElementById('loginForm');
+    if (form) {
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        Auth.doLogin();
+      });
+    }
+  },
+
+  /**
+   * Menjalankan proses login dengan mengirimkan kredensial ke server.
+   * Menampilkan alert loading dan memproses respons sukses/gagal.
+   * 
+   * @returns {void}
+   */
+  doLogin() {
+    const usernameInput = document.getElementById('username');
+    const passwordInput = document.getElementById('password');
+    if (!usernameInput || !passwordInput) return;
+
+    const username = usernameInput.value.trim();
+    const password = passwordInput.value.trim();
+
+    if (!username || !password) {
+      Swal.fire('Peringatan', 'Username dan Password wajib diisi', 'warning');
+      return;
+    }
+
+    Swal.fire({ title: 'Login...', didOpen: () => Swal.showLoading() });
+
+    google.script.run.withSuccessHandler(res => {
+      Swal.close();
+
+      if (res.status) {
+        currentUser = res.user;
+        Session.saveUser(res.user);
+        
+        const firstPage = res.user.pages && res.user.pages.length > 0 
+          ? res.user.pages[0].split('>')[0].trim() 
+          : 'Dashboard';
+          
+        Session.saveLastPage(firstPage);
+        App.showSPA(appConfig); 
+      } else {
+        Swal.fire('Error', res.message || 'Username/Password salah', 'error');
+      }
+    }).withFailureHandler(err => {
+      Swal.close();
+      Swal.fire('Error Sistem', 'Gagal memproses login: ' + err.message, 'error');
+    }).login(username, password);
+  },
+
+  /**
+   * Menangani proses keluar (logout) dari sistem.
+   * Meminta konfirmasi pengguna, membersihkan sesi, dan memuat ulang konfigurasi login.
+   * 
+   * @returns {void}
+   */
+  logout() {
+    Swal.fire({
+      title: '<i class="bi bi-box-arrow-right me-2"></i>Logout',
+      html: '<div style="text-align:center; font-size:0.9rem; color:#555; margin-bottom:15px;">Apakah Anda yakin ingin keluar dari sistem?</div>',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Ya, Logout',
+      cancelButtonText: 'Batal',
+      reverseButtons: true,
+      allowOutsideClick: false,
+      customClass: {
+        popup: 'rounded-4 shadow p-4',
+        confirmButton: 'btn btn-danger rounded-pill px-4 py-2',
+        cancelButton: 'btn btn-secondary rounded-pill px-4 py-2'
+      },
+      buttonsStyling: false,
+      didOpen: () => {
+        const confirmBtn = Swal.getConfirmButton();
+        const cancelBtn = Swal.getCancelButton();
+        if (confirmBtn && cancelBtn) {
+          confirmBtn.style.minWidth = '120px';
+          cancelBtn.style.minWidth = '100px';
+          confirmBtn.style.marginLeft = '8px';
+          cancelBtn.style.marginRight = '8px';
+        }
+      }
+    }).then(result => {
+      if (result.isConfirmed) {
+        Swal.fire({
+          title: 'Keluar sistem...',
+          didOpen: () => Swal.showLoading(),
+          allowOutsideClick: false
+        });
+
+        currentUser = null;
+        Session.clearUser();
+        Session.clearLastPage();
+
+        google.script.run
+          .withSuccessHandler(data => {
+            appConfig = data; 
+            Swal.close();
+            Auth.showLogin(appConfig);
+          })
+          .withFailureHandler(err => {
+            Swal.close();
+            Auth.showLogin(appConfig);
+          })
+          .getAppConfig();
+      }
+    });
+  }
+};
+</script>

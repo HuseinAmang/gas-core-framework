@@ -1,0 +1,108 @@
+<script>
+window.ProfilPage = {
+  /**
+   * Menginisialisasi halaman Profil.
+   * Menghubungkan event handler dan memuat data pengguna.
+   * @returns {void}
+   */
+  init: function() {
+    this.bindEvents();
+    this.loadProfileData();
+  },
+
+  /**
+   * Membaca data profil pengguna dari sesi browser dan menampilkannya pada formulir halaman.
+   * Mengatur avatar/foto profil pengguna.
+   * @returns {void}
+   */
+  loadProfileData: function() {
+    const user = Session.getUser();
+    if (!user) return;
+
+    document.getElementById('p_nama').value = user.nama || '-';
+    document.getElementById('p_role').value = user.role || '-';
+    document.getElementById('p_username').value = user.username || '';
+    document.getElementById('p_password').value = ''; // Kosongkan agar aman & opsional
+    document.getElementById('p_pages').value = user.pages ? user.pages.join(', ') : '';
+
+    // Avatar
+    const avatar = user.image ? 'https://lh3.googleusercontent.com/d/' + user.image 
+                 : 'https://ui-avatars.com/api/?name=' + encodeURIComponent(user.nama) + '&background=random';
+    document.getElementById('previewAvatar').src = avatar;
+  },
+
+  /**
+   * Menghubungkan event handler untuk tombol simpan profil.
+   * @returns {void}
+   */
+  bindEvents: function() {
+    const _this = this;
+
+    // EVENT: Tombol Simpan Perubahan
+    document.getElementById('btnSimpanProfile').addEventListener('click', () => {
+      const user = Session.getUser();
+      if (!user) return;
+
+      const payload = {
+        "Username": document.getElementById('p_username').value.trim(),
+        "Nama":     user.nama,   // Tetap menggunakan nama asli dari session user
+        "Divisi":   user.divisi, // Tetap menggunakan divisi asli dari session user
+        "Role":     user.role,   // Tetap menggunakan role asli dari session user
+        "Pages":    user.pages   // Tetap menggunakan pages asli dari session user
+      };
+
+      const newPassword = document.getElementById('p_password').value.trim();
+      if (newPassword !== "") {
+        payload["Password"] = newPassword;
+      }
+
+      if (!payload.Username) {
+        Swal.fire('Peringatan', 'Username wajib diisi!', 'warning');
+        return;
+      }
+
+      _this.executeSaveProfile(payload, null);
+    });
+  },
+
+  /**
+   * Mengirimkan data profil yang diperbarui ke server.
+   * Memperbarui sesi browser setelah penyimpanan berhasil.
+   * @param {Object} payload - Objek data profil yang akan diperbarui.
+   * @param {Object|null} fileObj - Selalu null karena foto profil tidak dapat diubah lagi.
+   * @returns {void}
+   */
+  executeSaveProfile: function(payload, fileObj) {
+    const user = Session.getUser();
+    Swal.fire({ title: 'Menyimpan...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+    google.script.run.withSuccessHandler(res => {
+      Swal.close();
+      if (res.status === "success" || res.status === true) {
+        // Sinkronisasi sesi browser tanpa menyimpan Password dan dengan key lowercase yang konsisten
+        const newUser = {
+          ...user,
+          username: payload.Username || user.username,
+          nama: payload.Nama || user.nama,
+          divisi: payload.Divisi || user.divisi,
+          role: payload.Role || user.role,
+          pages: payload.Pages || user.pages,
+          image: user.image
+        };
+        Session.saveUser(newUser);
+        currentUser = newUser;
+
+        Swal.fire('Sukses', 'Profil Anda berhasil diperbarui', 'success').then(() => {
+          // Segarkan layout navigasi navbar secara dinamis tanpa mereload browser
+          App.showSPA(appConfig); 
+        });
+      } else {
+        Swal.fire('Error', res.message || 'Gagal menyimpan perubahan.', 'error');
+      }
+    }).withFailureHandler(err => {
+      Swal.close();
+      Swal.fire('Error Sistem', 'Gagal terhubung ke server: ' + err.message, 'error');
+    }).updateDataUsersAndFile('Users', user.id, payload, fileObj, user.image, 'image', Session.getActor());
+  }
+};
+</script>

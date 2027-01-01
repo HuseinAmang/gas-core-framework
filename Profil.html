@@ -1,0 +1,84 @@
+<style>
+  .avatar-wrapper {
+    position: relative;
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    overflow: hidden;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+    border: 3px solid #fff;
+    transition: all 0.3s ease;
+  }
+  .avatar-wrapper:hover {
+    transform: scale(1.03);
+    box-shadow: 0 6px 15px rgba(0,0,0,0.2);
+  }
+  .avatar-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.6);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  .avatar-wrapper:hover .avatar-overlay {
+    opacity: 1;
+  }
+</style>
+
+<div class="container py-4">
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <div class="card shadow-sm border-0 rounded-4 p-4">
+        <h2 class="fw-bold text-dark mb-4"><i class="bi bi-person-circle me-2 text-primary"></i>Profil Saya</h2>
+        
+        <form id="profileForm" class="row g-4">
+          <div class="col-md-5 d-flex flex-column align-items-center border-md-end">
+            <div class="text-center mb-4">
+              <div class="avatar-wrapper mb-2" style="cursor: default;">
+                <img id="previewAvatar" src="" class="w-100 h-100 object-fit-cover" alt="User">
+              </div>
+            </div>
+
+            <div class="w-100 mb-3">
+              <label class="form-label fw-bold text-secondary small">Nama Lengkap</label>
+              <input type="text" id="p_nama" disabled class="form-control bg-light">
+            </div>
+            <div class="w-100 mb-3">
+              <label class="form-label fw-bold text-secondary small">Role</label>
+              <input type="text" id="p_role" disabled class="form-control bg-light">
+            </div>
+          </div>
+
+          <div class="col-md-7">
+            <div class="mb-3">
+              <label class="form-label fw-bold">Username</label>
+              <input type="text" id="p_username" class="form-control rounded-3">
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-bold">Password Baru</label>
+              <input type="password" id="p_password" class="form-control rounded-3" placeholder="Leave empty to keep existing password">
+              <small class="text-muted mt-1 d-block" style="font-size:0.75rem">* Kosongkan jika tidak ingin mengubah kata sandi.</small>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-bold text-secondary small">Pages Hak Akses</label>
+              <textarea id="p_pages" disabled class="form-control bg-light small" style="height: 80px;"></textarea>
+            </div>
+
+            <button type="button" id="btnSimpanProfile" class="btn btn-primary w-100 rounded-pill py-2 mt-3 shadow-sm">
+              <i class="bi bi-save me-2"></i>Simpan Perubahan
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

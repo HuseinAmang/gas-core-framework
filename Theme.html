@@ -1,0 +1,749 @@
+<!-- Theme.html – merged stylesheet (OldTheme + Theme) -->
+<style>
+    /* ==== Atlassian Design System design tokens ==== */
+    :root {
+        --color-surface: #ffffff;
+        --color-surface-dim: #EBECF0;
+        --color-surface-bright: #ffffff;
+        --color-surface-container-lowest: #ffffff;
+        --color-surface-container-low: #F4F5F7;
+        --color-surface-container: #EBECF0;
+        --color-surface-container-high: #DFE1E6;
+        --color-surface-container-highest: #C1C7D0;
+        --color-on-surface: #172B4D;
+
+        --color-primary: #0052CC;
+        /* Jira Blue */
+        --color-on-primary: #ffffff;
+        --color-primary-hover: #0747A6;
+        --color-secondary: #0065FF;
+        /* Interactive Blue */
+        --color-on-secondary: #ffffff;
+        --color-secondary-hover: #0052CC;
+
+        --color-ink: #172B4D;
+        /* Navy ink */
+        --color-ink-muted: #6B778C;
+
+        --color-error: #DE350B;
+        --color-on-error: #ffffff;
+        --color-success: #00875A;
+        --color-warning: #FF8B00;
+        --color-discovery: #6554C0;
+
+        --color-border: #DFE1E6;
+
+        /* Product accents */
+        --jira-blue: #0052CC;
+        --confluence-teal: #00B8D9;
+        --trello-blue: #0079BF;
+        --bitbucket-blue: #0747A6;
+
+        /* Rounded corners */
+        --radius-sm: 3px;
+        --radius-default: 4px;
+        --radius-md: 4px;
+        --radius-lg: 8px;
+        --radius-xl: 8px;
+        --radius-full: 9999px;
+
+        /* Spacing */
+        --space-base: 8px;
+        --space-section: 64px;
+
+        /* Shadows (Atlassian card + ring) */
+        --shadow-card: 0 1px 1px rgba(9, 30, 66, 0.25), 0 0 0 1px rgba(9, 30, 66, 0.08);
+        --shadow-elevated: 0 4px 8px -2px rgba(9, 30, 66, 0.25), 0 0 0 1px rgba(9, 30, 66, 0.08);
+        --shadow-overlay: 0 8px 16px -4px rgba(9, 30, 66, 0.25), 0 0 0 1px rgba(9, 30, 66, 0.06);
+
+        /* Motion */
+        --motion-duration-fast: 100ms;
+        --motion-duration-base: 200ms;
+        --motion-easing: cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    /* -----------------------------------------------------------------
+       Global resets – with Atlassian typography & base
+       ----------------------------------------------------------------- */
+    *,
+    *::before,
+    *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+    }
+
+    html,
+    body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        font-size: 14px;
+        /* Atlassian base body size */
+        background: var(--color-surface-container-low);
+        color: var(--color-ink);
+        line-height: 1.5;
+        letter-spacing: 0;
+    }
+
+    body {
+        width: 100%;
+        overflow-x: hidden;
+        padding: 0 !important;
+        /* Mencegah munculnya scrollbar horizontal */
+    }
+
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
+        font-family: "Charlie Display", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        color: var(--color-ink);
+        font-weight: 700;
+    }
+
+    /* Accessibility Focus Outline */
+    *:focus-visible {
+        outline: 2px solid var(--color-primary);
+        outline-offset: 2px;
+    }
+
+    /* -----------------------------------------------------------------
+       Layout – login page
+       ----------------------------------------------------------------- */
+    #container {
+        width: 100%;
+    }
+
+    #container.login-container {
+        display: flex;
+        width: 100%;
+        min-height: 100vh;
+    }
+
+    #login-left {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: var(--color-primary);
+        color: #fff;
+        padding: 40px 30px;
+        text-align: center;
+        overflow: hidden;
+        transition: all var(--motion-duration-base) var(--motion-easing);
+    }
+
+    #login-left img {
+        width: 140px;
+        height: auto;
+        border-radius: var(--radius-lg);
+        margin-bottom: 20px;
+        transition: transform var(--motion-duration-base) var(--motion-easing);
+    }
+
+    #login-left h1 {
+        font-size: 2.2rem;
+        font-weight: 700;
+        margin-bottom: 10px;
+        color: #ffffff;
+    }
+
+    #login-left p {
+        font-size: 1.1rem;
+        line-height: 1.4;
+        max-width: 280px;
+        margin: 0 auto;
+        color: rgba(255, 255, 255, 0.9);
+    }
+
+    #login-right {
+        flex: 1;
+        background: var(--color-surface-container-low);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        transition: all var(--motion-duration-base) var(--motion-easing);
+    }
+
+    .login-card {
+        width: 100%;
+        max-width: 360px;
+        background: #fff;
+        padding: 35px 25px;
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-elevated);
+    }
+
+    .login-card h3 {
+        margin-bottom: 25px;
+        text-align: center;
+        color: var(--color-ink);
+        font-weight: 700;
+        font-size: 1.5rem;
+    }
+
+    .login-card input {
+        width: 100%;
+        padding: 10px 14px;
+        margin-bottom: 15px;
+        border-radius: var(--radius-default);
+        border: 1px solid var(--color-border);
+        font-size: 1rem;
+        color: var(--color-ink);
+        background-color: var(--color-surface-container-lowest);
+        transition: border-color var(--motion-duration-fast) var(--motion-easing);
+    }
+
+    .login-card input:focus {
+        border-color: var(--color-primary);
+        outline: none;
+        box-shadow: 0 0 0 2px rgba(0, 82, 204, 0.2);
+    }
+
+    .login-card button {
+        width: 100%;
+        padding: 10px;
+        border-radius: var(--radius-default);
+        font-size: 1rem;
+        font-weight: 600;
+        background: var(--color-primary);
+        color: var(--color-on-primary);
+        border: none;
+        transition: background-color var(--motion-duration-fast) var(--motion-easing);
+    }
+
+    .login-card button:hover {
+        background: var(--color-primary-hover);
+    }
+
+    @media (max-width: 992px) {
+        #container.login-container {
+            flex-direction: column;
+        }
+
+        #login-left,
+        #login-right {
+            flex: unset;
+            width: 100%;
+            padding: 25px 15px;
+        }
+
+        #login-left img {
+            width: 120px;
+        }
+
+        #login-left h1 {
+            font-size: 1.8rem;
+        }
+    }
+
+    /* -----------------------------------------------------------------
+       Main application area
+       ----------------------------------------------------------------- */
+    #app {
+        opacity: 0;
+        padding: 24px;
+        min-height: calc(100vh - 56px);
+        background: var(--color-surface-container-low);
+        transition: opacity var(--motion-duration-base) var(--motion-easing);
+    }
+
+    #app.show {
+        opacity: 1;
+    }
+
+    .card-content {
+        width: 100%;
+        padding: 24px;
+        background: #fff;
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-card);
+        overflow-x: auto;
+        transition: all var(--motion-duration-base) var(--motion-easing);
+    }
+
+    .navbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 24px;
+        width: 100vw;
+        margin-left: calc(-50vw + 50%);
+        background: linear-gradient(135deg, #0052CC 0%, #00B8D9 100%) !important;
+        box-shadow: 0 4px 14px rgba(0, 82, 204, 0.2) !important;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .navbar-brand {
+        color: #ffffff !important;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+        font-weight: 700;
+        font-size: 1.1rem;
+        letter-spacing: -0.2px;
+    }
+
+    .navbar-brand i {
+        color: #ffffff;
+        font-size: 1.25rem;
+    }
+
+    .navbar-brand img {
+        display: block;
+        max-height: 38px;
+        width: auto;
+    }
+
+    /* Navbar links on top of gradient */
+    .navbar-nav .nav-link {
+        color: rgba(255, 255, 255, 0.88) !important;
+        border-radius: var(--radius-lg);
+        padding: 7px 14px;
+        font-weight: 500;
+        font-size: 0.9rem;
+        letter-spacing: 0.1px;
+        transition: all var(--motion-duration-fast) var(--motion-easing);
+    }
+
+    .navbar-nav .nav-link i {
+        font-size: 1rem;
+        opacity: 0.9;
+        transition: transform var(--motion-duration-fast) var(--motion-easing);
+    }
+
+    .navbar-nav .nav-link:hover {
+        background-color: rgba(255, 255, 255, 0.16) !important;
+        color: #ffffff !important;
+    }
+
+    .navbar-nav .nav-link:hover i {
+        transform: scale(1.1);
+        opacity: 1;
+    }
+
+    /* Navbar active state */
+    .navbar-nav .nav-link.active {
+        background-color: rgba(255, 255, 255, 0.24) !important;
+        color: #ffffff !important;
+        font-weight: 600;
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25), 0 2px 6px rgba(0, 0, 0, 0.08);
+        backdrop-filter: blur(4px);
+    }
+
+    /* User dropdown in navbar */
+    #userDropdown {
+        color: #ffffff !important;
+        font-weight: 500;
+        padding: 5px 12px;
+        border-radius: var(--radius-full);
+        background: rgba(255, 255, 255, 0.12);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        transition: all var(--motion-duration-fast) var(--motion-easing);
+    }
+
+    #userDropdown:hover,
+    #userDropdown[aria-expanded="true"] {
+        background: rgba(255, 255, 255, 0.22);
+    }
+
+    #userDropdown img {
+        border: 1.5px solid #ffffff;
+    }
+
+    /* Dropdown inside navbar (submenus, user profile) */
+    .navbar .dropdown-menu {
+        border: 0 !important;
+        border-radius: var(--radius-lg) !important;
+        box-shadow: 0 10px 25px -5px rgba(9, 30, 66, 0.25), 0 0 0 1px rgba(9, 30, 66, 0.08) !important;
+        padding: 8px !important;
+        min-width: 190px;
+    }
+
+    .navbar .dropdown-item {
+        border-radius: var(--radius-default);
+        padding: 8px 12px;
+        font-weight: 500;
+        font-size: 0.875rem;
+        color: var(--color-ink) !important;
+        transition: all var(--motion-duration-fast) var(--motion-easing);
+    }
+
+    .navbar .dropdown-item:hover {
+        background-color: var(--color-surface-container-low);
+        color: var(--color-primary) !important;
+    }
+
+    .navbar .dropdown-item.active {
+        background-color: #E9F2FF !important;
+        color: var(--color-primary) !important;
+        font-weight: 600;
+    }
+
+    @media (max-width: 991.98px) {
+        .navbar-collapse {
+            background: rgba(0, 82, 204, 0.96);
+            backdrop-filter: blur(12px);
+            border-radius: var(--radius-lg);
+            padding: 12px;
+            margin-top: 10px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+    }
+
+    @media (max-width: 576px) {
+        #app {
+            padding: 12px;
+        }
+
+        .card-content {
+            padding: 16px;
+        }
+    }
+
+    /* -----------------------------------------------------------------
+       Buttons & Cards & Elements
+       ----------------------------------------------------------------- */
+    .btn {
+        border-radius: var(--radius-default) !important;
+        font-weight: 500;
+        font-size: 14px;
+        padding: 8px 16px;
+    }
+
+    .btn-primary {
+        background-color: var(--color-primary) !important;
+        border-color: var(--color-primary) !important;
+        color: var(--color-on-primary) !important;
+        transition: background-color var(--motion-duration-fast) var(--motion-easing);
+    }
+
+    .btn-primary:hover {
+        background-color: var(--color-primary-hover) !important;
+        border-color: var(--color-primary-hover) !important;
+    }
+
+    .btn-light {
+        background-color: var(--color-surface-container-low) !important;
+        border-color: var(--color-border) !important;
+        color: var(--color-ink) !important;
+    }
+
+    .btn-light:hover {
+        background-color: var(--color-surface-container) !important;
+        border-color: var(--color-surface-container-high) !important;
+    }
+
+    /* Status badge (lozenge) */
+    .badge,
+    .lozenge {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        padding: 2px 6px;
+        border-radius: 3px;
+        display: inline-block;
+    }
+
+    .bg-success {
+        background-color: #E3FCEF !important;
+        color: #006644 !important;
+    }
+
+    .bg-danger {
+        background-color: #FFEBE6 !important;
+        color: #BF2600 !important;
+    }
+
+    .bg-warning {
+        background-color: #FFF0B3 !important;
+        color: #172B4D !important;
+    }
+
+    /* Stat Cards */
+    .stat-card-primary {
+        background: var(--color-surface);
+        color: var(--color-ink);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-lg);
+        padding: 1.5rem;
+        box-shadow: var(--shadow-card);
+        transition: transform var(--motion-duration-base) var(--motion-easing);
+    }
+
+    .stat-card-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-elevated);
+    }
+
+    .stat-card-secondary {
+        background: var(--color-surface);
+        color: var(--color-ink);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-lg);
+        padding: 1.5rem;
+        box-shadow: var(--shadow-card);
+        transition: transform var(--motion-duration-base) var(--motion-easing);
+    }
+
+    .stat-card-secondary:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-elevated);
+    }
+
+    .stat-card-tertiary {
+        background: var(--color-surface);
+        color: var(--color-ink);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-lg);
+        padding: 1.5rem;
+        box-shadow: var(--shadow-card);
+        transition: transform var(--motion-duration-base) var(--motion-easing);
+    }
+
+    .stat-card-tertiary:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-elevated);
+    }
+
+    .stat-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: var(--radius-md);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+    }
+
+    .avatar-sm {
+        width: 32px;
+        height: 32px;
+        object-fit: cover;
+        border-radius: 50%;
+        border: 1px solid var(--color-border);
+    }
+
+    .modal-content {
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-overlay);
+        border: 1px solid var(--color-border);
+    }
+
+    .modal-header {
+        border-bottom: 1px solid var(--color-border);
+        padding: 1.25rem 1.5rem;
+    }
+
+    .modal-body {
+        padding: 1.5rem;
+        background-color: var(--color-surface);
+    }
+
+    .modal-footer {
+        border-top: 1px solid var(--color-border);
+        padding: 1rem 1.5rem;
+        background-color: var(--color-surface-container-low);
+    }
+
+    /* Form inputs styling */
+    .form-control,
+    .form-select {
+        font-size: 14px;
+        border-radius: var(--radius-default) !important;
+        border: 1px solid var(--color-border);
+        color: var(--color-ink);
+        background-color: var(--color-surface-container-lowest);
+        transition: border-color var(--motion-duration-fast) var(--motion-easing);
+    }
+
+    .form-control:focus,
+    .form-select:focus {
+        border-color: var(--color-primary);
+        box-shadow: 0 0 0 2px rgba(0, 82, 204, 0.2);
+        outline: none;
+    }
+
+    /* Motion accessibility */
+    @media (prefers-reduced-motion: reduce) {
+        *:not(.swal2-loader):not(.spinner-border):not(.spinner-grow) {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
+        }
+    }
+
+    /* ============================================================
+     * ARSIP KEGIATAN — Thumbnail Gallery Styles
+     * ============================================================ */
+    .arsip-thumbnail-card {
+        width: 120px;
+        min-height: 120px;
+        border-radius: 10px;
+        overflow: hidden;
+        border: 2px solid #e0e0e0;
+        background: #fff;
+        box-shadow: 0 2px 8px rgba(0,0,0,.08);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+    }
+    .arsip-thumbnail-card:hover {
+        transform: translateY(-4px) scale(1.03);
+        box-shadow: 0 6px 18px rgba(0,0,0,.14);
+        border-color: #667eea;
+    }
+    .arsip-thumbnail-img {
+        width: 100%;
+        height: 90px;
+        object-fit: cover;
+        display: block;
+    }
+    .arsip-thumbnail-caption {
+        font-size: 10px;
+        color: #666;
+        text-align: center;
+        padding: 4px 6px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        width: 100%;
+        background: #f8f8f8;
+    }
+    .arsip-view-more-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-color: #667eea;
+        min-height: 120px;
+    }
+    .arsip-view-more-card:hover {
+        border-color: #764ba2;
+    }
+    .arsip-view-more-link {
+        color: #fff !important;
+        text-decoration: none;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        width: 100%;
+        padding: 10px 6px;
+        text-align: center;
+    }
+    .arsip-view-more-link:hover {
+        color: #e0e0ff !important;
+    }
+    .arsip-view-more-link small {
+        color: rgba(255,255,255,0.8) !important;
+    }
+
+    /* ============================================================
+     * DASHBOARD ARSIP KEGIATAN — KPI & Layout Styles
+     * ============================================================ */
+    .arsip-kpi-card {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        background: #fff;
+        border-radius: 16px;
+        padding: 20px 22px;
+        box-shadow: 0 1px 3px rgba(9,30,66,.12), 0 0 0 1px rgba(9,30,66,.06);
+        overflow: hidden;
+        transition: box-shadow .2s ease, transform .2s ease;
+    }
+    .arsip-kpi-card:hover {
+        box-shadow: 0 4px 16px rgba(9,30,66,.15);
+        transform: translateY(-2px);
+    }
+    .arsip-kpi-icon-wrap {
+        flex-shrink: 0;
+        width: 52px;
+        height: 52px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 14px;
+        font-size: 1.5rem;
+    }
+    .arsip-kpi-blue .arsip-kpi-icon-wrap  { background: #e8f0fe; color: #0052CC; }
+    .arsip-kpi-green .arsip-kpi-icon-wrap { background: #e3fcef; color: #006644; }
+    .arsip-kpi-orange .arsip-kpi-icon-wrap { background: #fff3cd; color: #c65f00; }
+    .arsip-kpi-body { flex: 1; min-width: 0; }
+    .arsip-kpi-label { font-size: .78rem; font-weight: 600; color: #6B778C; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 2px; }
+    .arsip-kpi-value { font-size: 2rem; font-weight: 700; line-height: 1.1; color: #172B4D; }
+    .arsip-kpi-sub { font-size: .73rem; color: #97A0AF; margin-top: 2px; }
+    .arsip-kpi-blue::after   { content:''; position:absolute; right:-18px; top:-18px; width:90px; height:90px; border-radius:50%; background:rgba(0,82,204,.06); pointer-events:none; }
+    .arsip-kpi-green::after  { content:''; position:absolute; right:-18px; top:-18px; width:90px; height:90px; border-radius:50%; background:rgba(0,135,90,.06); pointer-events:none; }
+    .arsip-kpi-orange::after { content:''; position:absolute; right:-18px; top:-18px; width:90px; height:90px; border-radius:50%; background:rgba(255,139,0,.06); pointer-events:none; }
+
+    .arsip-quick-chip.chip-active {
+        background-color: #0052CC;
+        border-color: #0052CC;
+        color: #fff !important;
+    }
+
+    .arsip-detail-label {
+        font-size: .72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .05em;
+        color: #6B778C;
+        margin-bottom: 4px;
+    }
+    .arsip-detail-value { font-size: .92rem; color: #172B4D; }
+
+    .arsip-thumb-card {
+        width: 130px;
+        height: 110px;
+        border-radius: 10px;
+        overflow: hidden;
+        border: 1.5px solid #DFE1E6;
+        display: flex;
+        flex-direction: column;
+        flex-shrink: 0;
+    }
+    .arsip-thumb-img {
+        width: 100%;
+        height: 80px;
+        object-fit: cover;
+        cursor: pointer;
+        transition: opacity .2s;
+    }
+    .arsip-thumb-img:hover { opacity: .85; }
+    .arsip-thumb-caption {
+        padding: 3px 6px;
+        font-size: .65rem;
+        color: #6B778C;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        background: #fff;
+        flex: 1;
+    }
+    .arsip-viewmore-card {
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        background: #F4F5F7;
+        cursor: pointer;
+    }
+    .arsip-viewmore-link {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 100%;
+        color: #0052CC;
+        text-decoration: none;
+        padding: 8px;
+        font-size: .8rem;
+    }
+    .arsip-viewmore-link:hover { background: #E8F0FE; }
+</style>

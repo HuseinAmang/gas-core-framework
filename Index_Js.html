@@ -1,0 +1,489 @@
+<script>
+/**
+ * ==========================================================================
+ * PENGATURAN GLOBAL & STATE
+ * ==========================================================================
+ */
+const AUTO_LOGOUT_MINUTES = 30; // Batas waktu idle & masa berlaku token SSO
+let currentUser = null;         
+let lastActivity = Date.now();  
+let appConfig = {}; // Menyimpan konfigurasi aplikasi
+let autoLogoutInterval = null;
+let isAutoLogoutTriggered = false;
+let activityListenersBound = false;
+
+/**
+ * [Modul] : Session
+ * Modul untuk mengelola sesi pengguna di penyimpanan peramban (sessionStorage dan localStorage).
+ */
+const Session = {
+  /**
+   * Menyimpan data objek profil user ke sessionStorage.
+   * @param {Object} user - Objek data user hasil login.
+   * @returns {void}
+   */
+  saveUser(user) { sessionStorage.setItem("currentUser", JSON.stringify(user)); },
+
+  /**
+   * Mengambil data objek profil user dari sessionStorage.
+   * @returns {Object|null} Objek data user atau null jika tidak ada.
+   */
+  getUser() { return JSON.parse(sessionStorage.getItem("currentUser")); },
+
+  /**
+   * Mengambil ringkasan identitas user aktif untuk dikirim ke log server.
+   * @returns {Object|null} Objek {id, username, nama} atau null jika belum login.
+   */
+  getActor() {
+    const u = currentUser || this.getUser();
+    if (!u) return null;
+    return { id: u.id, username: u.username, nama: u.nama || u.username };
+  },
+
+  /**
+   * Mengambil token SSO aktif dari sesi user.
+   * @returns {string} Token SSO atau string kosong.
+   */
+  getToken() {
+    const u = currentUser || this.getUser();
+    return (u && u.token) ? String(u.token) : '';
+  },
+
+  /**
+   * Menghapus data objek profil user dari sessionStorage.
+   * @returns {void}
+   */
+  clearUser() { sessionStorage.removeItem("currentUser"); },
+
+  /**
+   * Menyimpan nama halaman terakhir yang dikunjungi ke localStorage.
+   * @param {string} page - Nama halaman.
+   * @returns {void}
+   */
+  saveLastPage(page) { localStorage.setItem("lastPage", page); },
+
+  /**
+   * Mengambil nama halaman terakhir yang dikunjungi dari localStorage.
+   * @returns {string|null} Nama halaman atau null.
+   */
+  getLastPage() { return localStorage.getItem("lastPage"); },
+
+  /**
+   * Menghapus nama halaman terakhir yang disimpan dari localStorage.
+   * @returns {void}
+   */
+  clearLastPage() { localStorage.removeItem("lastPage"); }
+};
+
+/**
+ * Memulai pengawasan waktu idle pengguna dan masa berlaku token SSO untuk logout otomatis.
+ * Logout dipicu ketika pengguna tidak aktif selama AUTO_LOGOUT_MINUTES atau token SSO kedaluwarsa.
+ * 
+ * @returns {void}
+ */
+function startAutoLogout() {
+  if (autoLogoutInterval) {
+    clearInterval(autoLogoutInterval);
+    autoLogoutInterval = null;
+  }
+
+  lastActivity = Date.now();
+  isAutoLogoutTriggered = false;
+
+  autoLogoutInterval = setInterval(() => {
+    if (!currentUser) {
+      clearInterval(autoLogoutInterval);
+      autoLogoutInterval = null;
+      return;
+    }
+
+    if (isAutoLogoutTriggered) return;
+
+    const now = Date.now();
+    const idleTime = now - lastActivity;
+    const limit = AUTO_LOGOUT_MINUTES * 60 * 1000;
+    const tokenExpiresAt = currentUser.tokenExpiresAt ? Number(currentUser.tokenExpiresAt) : null;
+    const isTokenExpired = Boolean(tokenExpiresAt && now >= tokenExpiresAt);
+
+    if (idleTime > limit || isTokenExpired) {
+      isAutoLogoutTriggered = true;
+      clearInterval(autoLogoutInterval);
+      autoLogoutInterval = null;
+
+      const activeToken = Session.getToken();
+      if (activeToken) {
+        google.script.run.revokeSsoToken(activeToken);
+      }
+
+      document.querySelectorAll('.modal.show').forEach(modalEl => {
+        const modalInstance = bootstrap.Modal.getInstance(modalEl);
+        if (modalInstance) {
+          modalInstance.hide();
+        } else {
+          modalEl.classList.remove('show');
+          modalEl.style.display = 'none';
+          modalEl.setAttribute('aria-hidden', 'true');
+        }
+      });
+      document.querySelectorAll('.modal-backdrop').forEach(backdrop => backdrop.remove());
+      document.body.classList.remove('modal-open');
+      document.body.style.removeProperty('overflow');
+      document.body.style.removeProperty('padding-right');
+
+      const reasonMsg = isTokenExpired
+        ? 'Masa berlaku token SSO Anda telah habis (' + AUTO_LOGOUT_MINUTES + ' menit). Silakan login ulang.'
+        : 'Anda telah tidak aktif selama ' + AUTO_LOGOUT_MINUTES + ' menit.';
+
+      Swal.fire({
+        title: 'Sesi Berakhir',
+        text: reasonMsg,
+        icon: 'info', 
+        allowOutsideClick: false, 
+        showConfirmButton: true
+      }).then(() => {
+        currentUser = null;
+        window.SSO_TOKEN = '';
+        Session.clearUser(); 
+        Session.clearLastPage(); 
+        Auth.showLogin(appConfig); 
+      });
+    }
+  }, 10000);
+
+  if (!activityListenersBound) {
+    const events = ['click', 'keypress', 'mousemove', 'scroll'];
+    events.forEach(evt => {
+      document.body.addEventListener(evt, () => lastActivity = Date.now());
+    });
+    activityListenersBound = true;
+  }
+}
+
+// Note: Modul Auth telah dipindahkan ke file LoginPage_Js.html untuk modularitas.
+
+/**
+ * [Modul] : Topbar Navigasi Menu Atas
+ * Mengelola pembuatan menu navigasi atas (topbar) secara dinamis sesuai hak akses halaman user.
+ */
+const Topbar = (() => {
+  const pageIcons = {
+    dashboard: 'bi bi-grid-1x2-fill',
+    dashboardarsip: 'bi bi-speedometer2',
+    arsipkegiatan: 'bi bi-folder2-open',
+    kategori: 'bi bi-tags',
+    pelaksana: 'bi bi-person-workspace',
+    laporan: 'bi bi-file-earmark-bar-graph',
+    settings: 'bi bi-gear-wide-connected',
+    profil: 'bi bi-person-badge',
+    pengguna: 'bi bi-people'
+  };
+
+  /**
+   * Mengambil nama kelas ikon Bootstrap Icons berdasarkan nama halaman.
+   * @param {string} name - Nama halaman.
+   * @returns {string} Nama kelas ikon Bootstrap Icons.
+   */
+  function getIcon(name) {
+    const key = String(name || '').toLowerCase().replace(/[\s_-]+/g, '');
+    return pageIcons[key] || 'bi bi-app-indicator';
+  }
+
+  /**
+   * Membangun kode HTML untuk menu navigasi berdasarkan array halaman akses.
+   * @param {string[]} pages - Daftar halaman akses pengguna.
+   * @returns {string} Konten HTML menu navigasi.
+   */
+  function buildMenu(pages) {
+    let html = '';
+    if (pages && Array.isArray(pages)) {
+      pages.forEach(pageStr => {
+        const parts = pageStr.split('>');
+        const mainPage = parts[0].trim();
+        const submenu = parts[1] ? parts[1].split('|').map(s => s.trim()) : null;
+
+        if (!submenu) {
+          html += '<li class="nav-item">' +
+              '<a class="nav-link d-flex align-items-center gap-2" href="#" data-page="' + mainPage + '" onclick="Page.load(\'' + mainPage + '\')">' +
+                '<i class="' + getIcon(mainPage) + '"></i><span>' + mainPage + '</span>' +
+              '</a>' +
+            '</li>';
+        } else {
+          html += '<li class="nav-item dropdown">' +
+              '<a class="nav-link dropdown-toggle d-flex align-items-center gap-2" href="#" id="nav-' + mainPage + '" role="button" data-bs-toggle="dropdown" aria-expanded="false">' +
+                '<i class="' + getIcon(mainPage) + '"></i><span>' + mainPage + '</span>' +
+              '</a>' +
+              '<ul class="dropdown-menu shadow border-0" aria-labelledby="nav-' + mainPage + '">';
+          submenu.forEach(sub => {
+            html += '<li>' +
+                '<a class="dropdown-item d-flex align-items-center gap-2" href="#" data-page="' + sub + '" onclick="Page.load(\'' + sub + '\')">' +
+                  '<i class="' + getIcon(sub) + '"></i><span>' + sub + '</span>' +
+                '</a>' +
+              '</li>';
+          });
+          html += '</ul>' +
+            '</li>';
+        }
+      });
+    }
+    return html;
+  }
+
+  /**
+   * Menginisialisasi menu navigasi topbar ke kontainer DOM.
+   * @param {string[]} pages - Daftar halaman akses pengguna.
+   * @returns {void}
+   */
+  function init(pages) {
+    const container = document.getElementById('topNavbarNav');
+    if (container) container.innerHTML = buildMenu(pages);
+  }
+
+  /**
+   * Menghapus kelas 'active' dari semua menu navigasi.
+   * @returns {void}
+   */
+  function clearActive() {
+    document.querySelectorAll('#topNavbarNav .nav-link, #topNavbarNav .dropdown-item').forEach(b => b.classList.remove('active'));
+  }
+
+  /**
+   * Menandai menu navigasi halaman yang sedang aktif saat ini.
+   * @param {string} pageName - Nama halaman yang aktif.
+   * @returns {void}
+   */
+  function setActive(pageName) {
+    clearActive();
+    const activeEl = document.querySelector('#topNavbarNav [data-page="' + pageName + '"]');
+    if (activeEl) {
+      activeEl.classList.add('active');
+      const parentDropdown = activeEl.closest('.dropdown');
+      if (parentDropdown) {
+        const toggleLink = parentDropdown.querySelector('.nav-link.dropdown-toggle');
+        if (toggleLink) toggleLink.classList.add('active');
+      }
+    }
+  }
+
+  return { init, setActive };
+})();
+
+/**
+ * [Modul] : Page
+ * Menangani pemuatan konten halaman HTML secara dinamis dengan AJAX/google.script.run.
+ * Melakukan pengecekan hak akses sebelum memuat halaman.
+ */
+const Page = (() => {
+  /**
+   * Memuat halaman secara dinamis setelah memverifikasi hak akses pengguna.
+   * Menampilkan spinner loading, memanggil backend loadPage, dan menginisialisasi skrip spesifik halaman jika ada.
+   * 
+   * @param {string} page - Nama halaman yang ingin dimuat.
+   * @returns {void}
+   */
+  function load(page) {
+    const hasAccess = currentUser.pages.some(p => {
+      if (p.includes('>')) {
+        const parts = p.split('>');
+        const main = parts[0].trim();
+        const subs = parts[1].split('|').map(s => s.trim());
+        return main === page || subs.includes(page);
+      }
+      return p.trim() === page;
+    }) || page === 'Profil';
+
+    if (!hasAccess) {
+      Swal.fire('Akses Ditolak', `Anda tidak memiliki izin untuk mengakses halaman ${page}.`, 'warning');
+      return;
+    }
+
+    const app = document.getElementById('app');
+    if (!app) return;
+    app.classList.remove('show');
+
+    Swal.fire({ title: 'Loading...', didOpen: () => Swal.showLoading() });
+
+    google.script.run.withSuccessHandler(html => {
+      Swal.close();
+      app.innerHTML = '<div class="card-content">' + html + '</div>';
+      setTimeout(() => app.classList.add('show'), 50);
+
+      const pageObj = window[page + 'Page'];
+      if (pageObj && pageObj.init) pageObj.init();
+
+      Session.saveLastPage(page);
+      history.pushState({ page: page }, page, '#' + page);
+      Topbar.setActive(page);
+    }).withFailureHandler(err => {
+      Swal.close();
+      app.innerHTML = '<div class="alert alert-danger">Gagal memuat halaman: ' + err.message + '</div>';
+    }).loadPage(page);
+  }
+
+  return { load };
+})();
+
+/**
+ * [Modul] : App
+ * Modul utama untuk mengatur inisialisasi tata letak Single Page Application (SPA).
+ */
+const App = {
+  /**
+   * Menampilkan struktur utama SPA (Navbar, Main Content, Footer) setelah pengguna terotentikasi.
+   * Memuat menu navigasi, mengatur auto logout, dan memuat halaman terakhir/pertama.
+   * 
+   * @param {Object} [config={}] - Objek konfigurasi aplikasi (namaAplikasi, logoId, dll).
+   * @returns {void}
+   */
+  showSPA(config = {}) {
+    currentUser = currentUser || Session.getUser();
+    if (!currentUser) {
+      Auth.showLogin(config);
+      return;
+    }
+
+    const container = document.getElementById('container');
+    container.className = 'd-flex flex-column min-vh-100';
+    
+    const avatarUrl = (currentUser.image && currentUser.image.trim() !== "") 
+      ? 'https://lh3.googleusercontent.com/d/' + currentUser.image 
+      : 'https://ui-avatars.com/api/?name=' + encodeURIComponent(currentUser.nama || currentUser.username) + '&background=random';
+
+    const appName = config.namaAplikasi || "Sistem Informasi";
+
+    const html = '<nav class="navbar navbar-expand-lg navbar-dark shadow-sm sticky-top">' +
+        '<div class="container-fluid px-3 px-lg-4">' +
+          '<a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="#">' +
+            (config.logoId ? '<img src="https://lh3.googleusercontent.com/d/' + config.logoId + '" alt="Logo" width="30" height="30" class="d-inline-block align-top rounded">' : '<i class="bi bi-folder2-open text-white"></i>') +
+            '<span>' + appName + '</span>' +
+          '</a>' +
+          '<button class="navbar-toggler border-0 shadow-none text-white" type="button" data-bs-toggle="collapse" data-bs-target="#topNavbar" aria-controls="topNavbar" aria-expanded="false" aria-label="Toggle navigation">' +
+            '<span class="navbar-toggler-icon"></span>' +
+          '</button>' +
+          '<div class="collapse navbar-collapse" id="topNavbar">' +
+            '<ul class="navbar-nav me-auto mb-2 mb-lg-0 gap-1" id="topNavbarNav"></ul>' +
+            '<div class="navbar-nav ms-auto">' +
+              '<div class="nav-item dropdown">' +
+                '<a class="nav-link dropdown-toggle d-flex align-items-center gap-2" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">' +
+                  '<img src="' + avatarUrl + '" class="rounded-circle object-fit-cover" width="28" height="28" alt="User">' +
+                  '<span>' + (currentUser.nama || currentUser.username) + '</span>' +
+                '</a>' +
+                '<ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-2" aria-labelledby="userDropdown">' +
+                  '<li><div class="dropdown-header"><strong>' + (currentUser.role || 'User') + '</strong><br><small class="text-muted">' + (currentUser.divisi || '') + '</small></div></li>' +
+                  '<li><hr class="dropdown-divider"></li>' +
+                  '<li><a class="dropdown-item" href="#" onclick="Page.load(\'Profil\')"><i class="bi bi-person-badge me-2"></i>Profil</a></li>' +
+                  '<li><a class="dropdown-item text-danger" href="#" id="btnLogoutDrop"><i class="bi bi-box-arrow-right me-2"></i>Logout</a></li>' +
+                '</ul>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</nav>' +
+      '<main class="container-fluid flex-grow-1 p-3" id="app"></main>' +
+      '<footer class="bg-white border-top py-3 mt-auto text-muted text-center" style="font-size: 0.85rem; box-shadow: 0 -3px 10px rgba(0,0,0,0.015);">' +
+        '<div class="container-fluid d-flex flex-wrap justify-content-between align-items-center px-4">' +
+          '<div>' +
+            '&copy; ' + new Date().getFullYear() + ' <span class="fw-semibold text-dark">' + appName + '</span> &bull; BPVP Sidoarjo' +
+          '</div>' +
+          '<div class="text-secondary small mt-1 mt-md-0">' +
+            'Versi 1.0.0 &bull; Dibuat dengan <i class="bi bi-heart-fill text-danger animate-pulse"></i>' +
+          '</div>' +
+        '</div>' +
+      '</footer>';
+
+    container.innerHTML = html;
+
+    Topbar.init(currentUser.pages);
+    
+    const lastPage = Session.getLastPage();
+    if (lastPage && currentUser.pages && currentUser.pages.some(p => p.split('>')[0].trim() === lastPage || p.includes(lastPage))) {
+      Page.load(lastPage);
+    } else if (currentUser.pages && currentUser.pages.length > 0) {
+      const firstPage = currentUser.pages[0].split('>')[0].trim();
+      Page.load(firstPage);
+    }
+    
+    startAutoLogout();
+
+    document.getElementById('btnLogoutDrop').addEventListener('click', (e) => {
+        e.preventDefault();
+        const activeToken = Session.getToken();
+        if (activeToken) {
+          google.script.run.revokeSsoToken(activeToken);
+        }
+        Auth.logout();
+    });
+  }
+};
+
+window.onpopstate = e => { if (e.state) Page.load(e.state.page); };
+
+/**
+ * [Entry Point]
+ * Fungsi yang dipanggil langsung saat halaman web pertama kali dimuat.
+ * Memprioritaskan verifikasi token SSO dari URL (?token=...), lalu memeriksa sesi lokal.
+ */
+(function init() {
+  Swal.fire({ title: 'Memuat...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+  google.script.run.withSuccessHandler(data => {
+    appConfig = data; 
+    
+    if (appConfig.namaAplikasi) {
+      document.title = appConfig.namaAplikasi;
+    }
+
+    const urlToken = window.SSO_TOKEN ? String(window.SSO_TOKEN).trim() : '';
+    if (urlToken !== '') {
+      google.script.run
+        .withSuccessHandler(res => {
+          Swal.close();
+          window.SSO_TOKEN = '';
+          if (res && res.status) {
+            currentUser = res.user;
+            Session.saveUser(res.user);
+            App.showSPA(appConfig);
+          } else {
+            currentUser = null;
+            Session.clearUser();
+            Session.clearLastPage();
+            Swal.fire(
+              'Sesi SSO Berakhir',
+              (res && res.message) ? res.message : 'Token SSO tidak valid atau kedaluwarsa. Silakan login ulang.',
+              'warning'
+            ).then(() => Auth.showLogin(appConfig));
+          }
+        })
+        .withFailureHandler(err => {
+          Swal.close();
+          window.SSO_TOKEN = '';
+          currentUser = null;
+          Session.clearUser();
+          Session.clearLastPage();
+          Swal.fire('Error SSO', 'Gagal memvalidasi token: ' + err.message, 'error')
+            .then(() => Auth.showLogin(appConfig));
+        })
+        .loginWithToken(urlToken);
+      return;
+    }
+
+    Swal.close();
+    const savedUser = Session.getUser();
+    if (savedUser) {
+      if (savedUser.tokenExpiresAt && Date.now() >= Number(savedUser.tokenExpiresAt)) {
+        currentUser = null;
+        Session.clearUser();
+        Session.clearLastPage();
+        Swal.fire('Sesi Berakhir', 'Masa berlaku token Anda telah habis. Silakan login ulang.', 'info')
+          .then(() => Auth.showLogin(appConfig));
+      } else {
+        App.showSPA(appConfig);
+      }
+    } else {
+      Auth.showLogin(appConfig); 
+    }
+  }).withFailureHandler(err => {
+    Swal.close();
+    Swal.fire('Error Sistem', 'Gagal memuat konfigurasi awal: ' + err.message, 'error');
+  }).getAppConfig();
+})();
+</script>
